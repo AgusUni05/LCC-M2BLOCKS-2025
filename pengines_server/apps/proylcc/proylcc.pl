@@ -8,24 +8,97 @@
  * randomBlock(+Grid, -Block)
  */
 
-randomBlock([
-	4,2,8,64,32,
-	2,-,-,4,16,
-	-,-,-,-,2,
-	-,-,-,-,16,
-	-,-,-,-,2,
-	-,-,-,-,-,
-	-,-,-,-,-
-], 2).
+% Posibles bloques según el maximo en la grilla
 
-randomBlock(_Grid, 4).
+block_range(Max, Blocks) :-
+( Max =< 8    -> Blocks = [2,4]
+; Max =< 16   -> Blocks = [2,4,8]
+; Max =< 32   -> Blocks = [2,4,8,16]
+; Max =< 64   -> Blocks = [2,4,8,16,32]
+; Max =< 512  -> Blocks = [2,4,8,16,32,64]           
+; Max =< 1024 -> Blocks = [4,8,16,32,64,128]         % se retira el 2
+; Max =< 2048 -> Blocks = [16,32,64,128,256]       % se retira el 4
+; Max =< 8192 -> Blocks = [16,32,64,128,256,512]      % se retira el 8
+; Max =< 16384 -> Blocks = [32,64,128,256,512,1024]     % se retira el 16
+; Max =< 32768 -> Blocks = [64,128,256,512,1024,2048]   % se retira el 32
+; Max =< 65536 -> Blocks = [128,256,512,1024,2048,4096] % se retira el 64
+; Max =< 131072 -> Blocks = [256,512,1024,2048,4096,8192] % se retira el 128
+; Max =< 262144 -> Blocks = [512,1024,2048,4096,8192,16384] % se retira el 256
+).
+
+% extrae los valores no vacíos de la grilla
+non_empty([], []).
+non_empty([-|T], R) :- non_empty(T, R).
+non_empty([H|T], [H|R]) :- H \= '-', non_empty(T, R).
+
+% obtiene el maximo valor de la grilla
+grid_max(Grid, Max) :-
+	non_empty(Grid, Values),
+	max_list(Values, Max).
+
+% elige un valor aleatorio de una lista
+random_member(List, Elem) :-
+	length(List, Len),
+	Len > 0,
+	random(0, Len, Index),
+	nth0(Index, List, Elem).
+
+% predicado principal
+randomBlock(Grilla, BlockAGenerar) :-
+	grid_max(Grilla, MaximoGrilla),
+	block_range(MaximoGrilla, BloquesPosibles),
+	random_member(BloquesPosibles, BlockAGenerar).
 
 /**
  * shoot(+Block, +Column, +Grid, +NumOfColumns, -Effects) 
- * RGrids es la lista de grillas representando el efecto, en etapas, de combinar las celdas del camino Path
- * en la grilla Grid, con número de columnas NumOfColumns. El número 0 representa que la celda está vacía. 
+ * Effects es la lista de grillas representando el efecto, en etapas, de combinar las celdas del camino Path
+ * en la grilla Grid, con numero de columnas NumOfColumns. El digito - representa que la celda esta vacaa. 
  */
+% elemento_en(+Indice, +Lista, -Elemento)
+elemento_en(0, [Cabeza|_], Cabeza).
+elemento_en(N, [_|Resto], Elemento) :-
+    N1 is N - 1,
+    elemento_en(N1, Resto, Elemento).
 
+/**
+ * shoot(+Block, +Column, +Grid, +NumOfColumns, -Effects)
+ * Inserta el bloque en la columna especificada y devuelve la nueva grilla como un efecto.
+ */
+shoot(Block, Column, Grid, NumOfColumns, [effect(NewGrid, [])]) :-
+    insertar_en_columna(Column, NumOfColumns, Grid, Block, NewGrid).
+
+/**
+ * insertar_en_columna(+Columna, +NumCols, +Grid, +Bloque, -NuevaGrid)
+ * Encuentra la posición válida en la columna y reemplaza el valor en la grilla.
+ */
+insertar_en_columna(Col, NumCols, Grid, Block, NewGrid) :-
+    buscar_posicion_valida(Col, NumCols, Grid, 0, Index),
+    Index1 is Index +1  ,  % Ajuste para índices 1-based
+    reemplazar_en(Index1, Block, Grid, NewGrid).
+
+/**
+ * buscar_posicion_valida(+Col, +NumCols, +Grid, +Offset, -Index)
+ * Encuentra la primera posición vacía ('-') en la columna especificada.
+ */
+buscar_posicion_valida(Col, NumCols, Grid, Offset, Index) :-
+    Pos is (Offset * NumCols) + (Col - 1),  % Ajuste: Col - 1 para índices 0-based
+    elemento_en(Pos, Grid, Elem),           % Obtiene el elemento en esa posición
+    ( Elem == '-' -> 
+        Index = Pos                         % Si está vacío, devuelve el índice
+    ;   NewOffset is Offset + 1,            % Si no, sube una fila
+        buscar_posicion_valida(Col, NumCols, Grid, NewOffset, Index)
+    ).
+
+/**
+ * reemplazar_en(+Indice, +NuevoElemento, +ListaOriginal, -ListaResultado)
+ * Reemplaza el elemento en el índice especificado por un nuevo valor.
+ */
+reemplazar_en(1, Nuevo, [_|Resto], [Nuevo|Resto]).
+reemplazar_en(N, Nuevo, [X|Resto], [X|RestoResultado]) :-
+    N > 1,
+    N1 is N - 1,
+    reemplazar_en(N1, Nuevo, Resto, RestoResultado).
+/*
 shoot(2, 1, 
 	[
 		4,2,8,64,32,
@@ -36,8 +109,7 @@ shoot(2, 1,
 		-,-,-,-,-,
 		-,-,-,-,-
 	], 5,
-	[
-		effect([
+	[effect([
 			4,2,8,64,32,
 			2,-,-,4,16,
 			2,-,-,-,2,
@@ -257,3 +329,4 @@ shoot(2, 5,
 		], [newBlock(4)])
 	]
 ).
+*/
