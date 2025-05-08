@@ -5,11 +5,17 @@
 	]).
 
 /**
- * randomBlock(+Grid, -Block)
- */
+* randomBlock(+Grid, -Block) genera un bloque aleatorio según el maximo de la grilla.
+*/
+randomBlock([-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-],Random):- % si la grilla está vacía, elige entre 2 y 4
+	random_member([2,4],Random).
 
-% Posibles bloques según el maximo en la grilla
+randomBlock(Grilla, BlockAGenerar) :-
+	grid_max(Grilla, MaximoGrilla), % obtiene el maximo de la grilla
+	block_range(MaximoGrilla, BloquesPosibles), % obtiene los bloques posibles según el maximo
+	random_member(BloquesPosibles, BlockAGenerar). % elige un bloque aleatorio de los posibles
 
+% block_range(+Max,-Blocks) Posibles bloques según el maximo en la grilla
 block_range(Max, Blocks) :-
 ( Max =< 8    -> Blocks = [2,4]
 ; Max =< 16   -> Blocks = [2,4,8]
@@ -26,54 +32,46 @@ block_range(Max, Blocks) :-
 ; Max =< 262144 -> Blocks = [512,1024,2048,4096,8192,16384] % se retira el 256
 ).
 
-% extrae los valores no vacíos de la grilla
+% non_empty(+Grid, -GridValues) extrae los valores no vacíos de la grilla
 non_empty([], []).
 non_empty([-|T], R) :- non_empty(T, R).
 non_empty([H|T], [H|R]) :- H \= '-', non_empty(T, R).
 
-% obtiene el maximo valor de la grilla
+% grid_max(+Grid,-Max) obtiene el maximo valor de la grilla
 grid_max(Grid, Max) :-
 	non_empty(Grid, Values),
 	max_list(Values, Max).
 
-% elige un valor aleatorio de una lista
+% random_member(+List,-Elem) elige un valor aleatorio de una lista 
 random_member(List, Elem) :-
 	length(List, Len),
 	Len > 0,
 	random(0, Len, Index),
 	nth0(Index, List, Elem).
 
-% predicado principal
-randomBlock(Grilla, BlockAGenerar) :-
-	grid_max(Grilla, MaximoGrilla),
-	block_range(MaximoGrilla, BloquesPosibles),
-	random_member(BloquesPosibles, BlockAGenerar).
+%############################################################################################################################################
 
 /**
  * shoot(+Block, +Column, +Grid, +NumOfColumns, -Effects) 
  * Effects es la lista de grillas representando el efecto, en etapas, de combinar las celdas del camino Path
- * en la grilla Grid, con numero de columnas NumOfColumns. El digito - representa que la celda esta vacaa. 
+ * en la grilla Grid, con numero de columnas NumOfColumns. El digito - representa que la celda esta vacia. 
  */
-% elemento_en(+Indice, +Lista, -Elemento)
+shoot(Block, Column, Grid, NumOfColumns, [effect(NewGrid, [])]) :-
+	insertar_en_columna(Column, NumOfColumns, Grid, Block, NewGrid).
+
+% elemento_en(+Indice, +Lista, -Elemento) obtiene el elemento en la posición Indice de la lista Lista.
 elemento_en(0, [Cabeza|_], Cabeza).
 elemento_en(N, [_|Resto], Elemento) :-
     N1 is N - 1,
     elemento_en(N1, Resto, Elemento).
 
 /**
- * shoot(+Block, +Column, +Grid, +NumOfColumns, -Effects)
- * Inserta el bloque en la columna especificada y devuelve la nueva grilla como un efecto.
- */
-shoot(Block, Column, Grid, NumOfColumns, [effect(NewGrid, [])]) :-
-    insertar_en_columna(Column, NumOfColumns, Grid, Block, NewGrid).
-
-/**
- * insertar_en_columna(+Columna, +NumCols, +Grid, +Bloque, -NuevaGrid)
+ * insertar_en_columna(+Col, +NumCols, +Grid, +Bloque, -NewGrid)
  * Encuentra la posición válida en la columna y reemplaza el valor en la grilla.
  */
 insertar_en_columna(Col, NumCols, Grid, Block, NewGrid) :-
     buscar_posicion_valida(Col, NumCols, Grid, 0, Index),
-    Index1 is Index +1  ,  % Ajuste para índices 1-based
+    Index1 is Index + 1 , 
     reemplazar_en(Index1, Block, Grid, NewGrid).
 
 /**
@@ -81,7 +79,7 @@ insertar_en_columna(Col, NumCols, Grid, Block, NewGrid) :-
  * Encuentra la primera posición vacía ('-') en la columna especificada.
  */
 buscar_posicion_valida(Col, NumCols, Grid, Offset, Index) :-
-    Pos is (Offset * NumCols) + (Col - 1),  % Ajuste: Col - 1 para índices 0-based
+    Pos is (Offset * NumCols) + (Col - 1), 	% Calcula la posición en la grilla
     elemento_en(Pos, Grid, Elem),           % Obtiene el elemento en esa posición
     ( Elem == '-' -> 
         Index = Pos                         % Si está vacío, devuelve el índice
@@ -98,6 +96,8 @@ reemplazar_en(N, Nuevo, [X|Resto], [X|RestoResultado]) :-
     N > 1,
     N1 is N - 1,
     reemplazar_en(N1, Nuevo, Resto, RestoResultado).
+
+%#############################################################################################################################################
 /*
 shoot(2, 1, 
 	[
