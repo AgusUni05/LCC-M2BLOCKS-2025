@@ -156,14 +156,12 @@ applyBlockSum(Grid, NumOfColumns, NewGrid, SumEffects) :-
     Blocks \= [],
     % En lugar de multiplicar por el número de bloques, combinar de a dos
     % Calcular el nuevo valor (suma de dos o tres bloques)
-	(length(Blocks,N), N == 2 -> 
-		NewValue is Value * 2 ;
-		NewValue is Value * 4
-		),    
-		% Crear el efecto de nuevo bloque
-		SumEffects = [newBlock(NewValue)],
-		% Crear una nueva grilla con los bloques eliminados
-		removeBlocks(Grid, Blocks, TempGrid),
+	length(Blocks,N),
+	NewValue is Value * 2 ^ (N-1),   
+	% Crear el efecto de nuevo bloque
+	SumEffects = [newBlock(NewValue)],
+	% Crear una nueva grilla con los bloques eliminados
+	removeBlocks(Grid, Blocks, TempGrid),
     % Colocar el nuevo bloque en la posición del primer bloque del grupo
     [FirstPos|_] = Blocks,
 	FirstPos0 is FirstPos + 1,
