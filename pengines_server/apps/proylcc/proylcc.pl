@@ -25,7 +25,7 @@ blockRange(Max, Blocks) :-
 ; Max =< 64   -> Blocks = [2,4,8,16,32]
 ; Max =< 512  -> Blocks = [2,4,8,16,32,64]           
 ; Max =< 1024 -> Blocks = [4,8,16,32,64,128]         % se retira el 2
-; Max =< 2048 -> Blocks = [16,32,64,128,256]       % se retira el 4
+; Max =< 2048 -> Blocks = [8,16,32,64,128,256]       % se retira el 4
 ; Max =< 8192 -> Blocks = [16,32,64,128,256,512]      % se retira el 8
 ; Max =< 16384 -> Blocks = [32,64,128,256,512,1024]     % se retira el 16
 ; Max =< 32768 -> Blocks = [64,128,256,512,1024,2048]   % se retira el 32
@@ -129,17 +129,17 @@ replaceIn(N, Nuevo, [X|Resto], [X|RestoResultado]) :-
 	
 % Procesa la grilla, aplicando efectos de suma y gravedad hasta que no haya más cambios
 processEffects(Grid, NumOfColumns, EffectsAcc, FinalEffects) :-
-	% Intenta realizar una suma
-	(applyBlockSum(Grid, NumOfColumns, NewGrid, SumEffects) ->
+	% Intenta aplicar gravedad
+	(applyGravity(Grid, NumOfColumns, NewGrid) ->
+		% Si se aplicó gravedad, añade el efecto y continúa
+		append(EffectsAcc, [effect(NewGrid, [])], EffectsAcc1),
+		processEffects(NewGrid, NumOfColumns, EffectsAcc1, FinalEffects)
+	; % Si no se aplica gravedades, se intenta sumar
+	applyBlockSum(Grid, NumOfColumns, NewGrid, SumEffects) ->
 		% Si hubo sumas, añade el efecto y continúa
 		append(EffectsAcc, [effect(NewGrid, SumEffects)], EffectsAcc1),
 		processEffects(NewGrid, NumOfColumns, EffectsAcc1, FinalEffects)
-		; % Intenta aplicar gravedad si no hubo sumas
-		applyGravity(Grid, NumOfColumns, NewGrid) ->
-		% Si se aplicó gravedad, añade el efecto y continúa
-		append(EffectsAcc, [effect(NewGrid, [])], EffectsAcc1),
-	processEffects(NewGrid, NumOfColumns, EffectsAcc1, FinalEffects)
-	; % Si no hay más cambios, devuelve los efectos acumulados
+	; 
 	FinalEffects = EffectsAcc
 	).
 

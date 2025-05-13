@@ -16,6 +16,7 @@ body {
   align-items: center;
   justify-content: center;
   width: 100%;
+  position: relative; /* Añadido para posicionar los mensajes */
 }
 
 .score {
@@ -76,4 +77,55 @@ body {
 
 .blockShoot>div {
   flex-grow: 1;
+}
+
+/* Mensaje de combo */
+.combo-message {
+  position: fixed; /* Cambiado a fixed para mejor posicionamiento */
+  top: 80%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: rgba(255, 165, 0, 0.8);
+  color: white;
+  font-weight: bold;
+  padding: 15px 25px;
+  border-radius: 8px;
+  font-size: 28px;
+  z-index: 1000;
+  animation: fadeInCombo 2s ease-in-out;
+}
+
+/* Mensaje de bloque */
+.block-message {
+  position: fixed; /* Cambiado a fixed para mejor posicionamiento */
+  top: 50%;
+  left: 20%;
+  transform: translate(-50%, -50%);
+  background-color: rgba(0, 0, 0, 0.8);
+  color: gold;
+  font-weight: bold;
+  padding: 15px 25px;
+  border-radius: 10px;
+  font-size: 22px;
+  text-align: center;
+  z-index: 1001;
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+  animation: fadeInBlock 2.5s ease-in-out;
+}
+
+/* Animación para mensaje de combo */
+@keyframes fadeInCombo {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  30% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Animación para mensaje de bloque */
+@keyframes fadeInBlock {
+  0% { opacity: 0; transform: translate(-50%, -70%); }
+  15% { opacity: 1; transform: translate(-50%, -50%); }
+  85% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, -30%); }
 }
