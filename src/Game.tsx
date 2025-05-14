@@ -51,8 +51,7 @@ function Game() {
     setGrid(response['Grid']);
     setShootBlock(response['Block']);
     setNumOfColumns(response['NumOfColumns']);
-    setDivide(3);
-    
+   
     // Inicializar maxTotal con el valor máximo en la grilla inicial
       setMaxTotal(512);
     }  
@@ -78,100 +77,103 @@ function Game() {
       // Reset combo counter at the beginning of a new shot
       animateEffect(response['Effects'], 0);
       setShootBlock(response['Block']);
-      
-      // Verificar si hay un nuevo máximo después de procesar los efectos
-      checkMaxBlockUpdates(response['Effects']);
     } else {
       setWaiting(false);
     }
   }
   
-  function checkMaxBlockUpdates(effects: EffectTerm[]) {
-
-    for (const effect of effects) {
-      const [effectGrid, effectInfo] = effect.args;
-      
-
-      for (const item of effectInfo) {
-        if (item.functor === 'newBlock') {
-          const newBlockValue = item.args[0];
-          
-// caso especial para el bloque 8192 no debe hacer nada arreglar
-      if (newBlockValue === 8192) {
-      setDivide(4);
-      continue;
-      }
-          if (newBlockValue > maxTotal && newBlockValue != 8192) {
-            setMaxTotal(newBlockValue);
-            setBlockMessage(`New Block Unlocked: ${newBlockValue / (Math.pow(2, divide))}`);
-            setTimeout(() => setBlockMessage(null), 2500);
-            
-            if (newBlockValue > 512 && newBlockValue != 8192) {
-              const powerToRemove = Math.pow(2, Math.log2(newBlockValue) - 9);
-                setTimeout(() => {
-                  setBlockMessage(`Block Removed: ${powerToRemove}`);
-                  setTimeout(() => setBlockMessage(null), 2500);
-                }, 3000);
-            }
-          }
-        }
-      }
-    }
-  }
+  
   
   /**
    * Displays each grid of the sequence as the current grid in 1sec intervals, and considers the other effect information.
    * @param effects The list of effects to be animated.
    * @param comboCount The current combo count for this shot sequence.
-   */
-  async function animateEffect(effects: EffectTerm[], comboCount: number = 0) {
-    const effect = effects[0];    
-    const [effectGrid, effectInfo] = effect.args;
-    setGrid(effectGrid);
-    
-    let hasNewBlock = false;
-    
-    effectInfo.forEach((effectInfoItem) => {
-      const { functor, args } = effectInfoItem;
-      switch (functor) {
-        case 'newBlock':
-          setScore(score => score + args[0]);
-          hasNewBlock = true;
-          break;
-        default:
-          break;
+  */
+ async function animateEffect(effects: EffectTerm[], comboCount: number = 0) {
+   const effect = effects[0];    
+   const [effectGrid, effectInfo] = effect.args;
+   setGrid(effectGrid);
+   
+   let hasNewBlock = false;
+   
+   effectInfo.forEach((effectInfoItem) => {
+     const { functor, args } = effectInfoItem;
+     switch (functor) {
+       case 'newBlock':
+         setScore(score => score + args[0]);
+         hasNewBlock = true;
+         break;
+         default:
+           break;
+          }
+        });
+        
+        // If there was a newBlock effect, increment the combo counter
+        if (hasNewBlock) {
+          const newComboCount = comboCount + 1;
+          setComboMessage(`Combo x${newComboCount}`);
+          
+          // Hide the message after 2 seconds
+          setTimeout(() => {
+            setComboMessage(null);
+          }, 2000);
+          
+          // Update comboCount for the next animation
+          comboCount = newComboCount;
+        }
+        
+        const restRGrids = effects.slice(1);
+        if (restRGrids.length === 0) {
+          setWaiting(false);
+          checkMaxBlockUpdates(effects);
+          return;
+        }
+        await delay(1000);
+        animateEffect(restRGrids, comboCount);
       }
-    });
-    
-    // If there was a newBlock effect, increment the combo counter
-    if (hasNewBlock) {
-      const newComboCount = comboCount + 1;
-      setComboMessage(`Combo x${newComboCount}`);
       
-      // Hide the message after 2 seconds
-      setTimeout(() => {
-        setComboMessage(null);
-      }, 2000);
-      
-      // Update comboCount for the next animation
-      comboCount = newComboCount;
-    }
+      if (grid === null) {
+        return null;
+      }
+      function checkMaxBlockUpdates(effects: EffectTerm[]) {
+      for (const effect of effects) {
+        const [, effectInfo] = effect.args;
     
-    const restRGrids = effects.slice(1);
-    if (restRGrids.length === 0) {
-      setWaiting(false);
-      return;
+        for (const item of effectInfo) {
+          if (item.functor === 'newBlock') {
+            const newBlockValue = item.args[0];
+    
+            // Ignorar si no es nuevo o si es 8192
+            if (newBlockValue > maxTotal && newBlockValue !== 8192) {
+              setMaxTotal(newBlockValue);
+    
+              if (newBlockValue > 512) {
+                // Desbloqueo: / 8 (2^3) si max < 16384, / 16 (2^4) si  max >= 16384
+                const unlockDivisor = newBlockValue < 16384 ? Math.pow(2, 3) : Math.pow(2, 4);
+                const unlocked = newBlockValue / unlockDivisor;
+    
+                setBlockMessage(`New Block Added: ${unlocked}`);
+                setTimeout(() => setBlockMessage(null), 2500);
+    
+                // Eliminado: / 512 (2^9) si < 16384, / 1024 (2^10) si >= 16384
+                const removedDivisor = newBlockValue < 16384 ? Math.pow(2, 9) : Math.pow(2, 10);
+                const removed = newBlockValue / removedDivisor;
+    
+                if (removed >= 2) {
+                  setTimeout(() => {
+                    setBlockMessage(`Eliminated Block: ${removed}`);
+                    setTimeout(() => setBlockMessage(null), 2500);
+                  }, 3000);
+                }
+              }
+            }
+          }
+        }
+      }
     }
-    await delay(1000);
-    animateEffect(restRGrids, comboCount);
-  }
-
-  if (grid === null) {
-    return null;
-  }
-  
-  return (
-    <div className="game">
+      
+      return (
+        <div className="game">
       <div className="header">
         <div className="score">{score}</div>
         {comboMessage && (
