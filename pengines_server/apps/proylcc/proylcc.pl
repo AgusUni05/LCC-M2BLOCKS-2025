@@ -4,6 +4,8 @@
 		shoot/5	
 	]).
 
+%############################################################################################################################################
+
 /**
 * randomBlock(+Grid, -Block) genera un bloque aleatorio según el maximo de la grilla.
 */
@@ -62,13 +64,22 @@ shoot(Block, Column, Grid, NumOfColumns, Effects) :-
 	insertInColumn(Column, NumOfColumns, Grid, Block, GridInsertado),
 	% Iniciar la lista de efectos con el efecto inicial de inserción
 	Effects0 = [effect(GridInsertado, [])],
-	% Procesar los efectos de suma y gravedad
-	processEffects(GridInsertado, NumOfColumns, Effects0, Effects).
+	% Verifico que no haya bloques en la grilla fuera de rango
+	cleanBlockRange(GridInsertado,GridLimpio),
+	% Si la grilla sin bloques fuera de rango es distinta a la grilla inicial, lo sumo a los effectos 
+	% y proceso efectos, sino, proceso efectos normalmente
+	( GridInsertado \= GridLimpio -> 
+	(append(Effects0, [effect(GridLimpio, [])], Effects1), 
+	processEffects(GridLimpio, NumOfColumns, Effects1, Effects))
+	;
+	(processEffects(GridInsertado, NumOfColumns, Effects0, Effects))
+	).
+
 
 /**
- * insertInColumn(+Col, +NumCols, +Grid, +Bloque, -NewGrid)
- * Encuentra la posición más alta disponible en la columna y reemplaza el valor en la grilla.
- */
+* insertInColumn(+Col, +NumCols, +Grid, +Bloque, -NewGrid)
+* Encuentra la posición más alta disponible en la columna y reemplaza el valor en la grilla.
+*/
 insertInColumn(Col, NumCols, Grid, Block, NewGrid) :-
 	Col0 is Col - 1,
 	% Encontrar la primera posición libre desde abajo hacia arriba en la columna Col
@@ -90,10 +101,10 @@ findInsertionPosition(Col0, NumCols, Grid, Pos) :-
 	findHighestPosition(Col0, NumCols, Grid, Filas - 1, -1, Pos).
 
 /**
- * findHighestPosition(+Col0, +NumCols, +Grid, +FilaActual, +MejorPosicion, -PosicionFinal)
- * Busca la posición más alta disponible en la columna.
- * Recorre toda la columna y guarda la posición más alta que está vacía.
- */
+* findHighestPosition(+Col0, +NumCols, +Grid, +FilaActual, +MejorPosicion, -PosicionFinal)
+* Busca la posición más alta disponible en la columna.
+* Recorre toda la columna y guarda la posición más alta que está vacía.
+*/
 findHighestPosition(Col0, NumCols, Grid, Fila, MejorPos, PosicionFinal) :-
 	Fila >= 0,  % Mientras no hayamos llegado a la parte superior
 	% Calcular posición en la grilla
@@ -116,24 +127,50 @@ findHighestPosition(Col0, NumCols, Grid, Fila, MejorPos, PosicionFinal) :-
 % Caso base: llegamos a la parte superior de la columna y encontramos al menos una posición
 findHighestPosition(_, _, _, -1, MejorPos, MejorPos) :-
 	MejorPos \= -1.  
-
+	
 /**
  * 	replaceIn(+Indice, +NuevoElemento, +ListaOriginal, -ListaResultado)
  * Reemplaza el elemento en el índice especificado por un nuevo valor.
- */
+*/
 replaceIn(1, Nuevo, [_|Resto], [Nuevo|Resto]).
 replaceIn(N, Nuevo, [X|Resto], [X|RestoResultado]) :-
 	N > 1,
 	N1 is N - 1,
 	replaceIn(N1, Nuevo, Resto, RestoResultado).
-	
+
+
+/*
+* cleanBlockRange(+Grid,-GridRes). Recibe una grilla y si hay bloques fuera de rango en la misma, deuvuelve la grilla 
+* con los bloques fuera de rango eliminados, sino devuelve la grilla que recibe por parametro
+*/
+cleanBlockRange(Grid, GridRes):-
+	nonEmpty(Grid, GridNums),
+	max_list(GridNums, Max),
+	blockRange(Max, Posibles),
+	min_list(GridNums, Min),
+	Posibles = [First|_],
+	(Min < First -> cleanElement(Grid, Min, GridRes);
+	Grid = GridRes).
+
+/**
+ * cleanElement(+List, +Element, -CleanedList)
+ * Recorre la lista y reemplaza todas las apariciones de Element por '-'.
+ */
+cleanElement([], _, []). 
+cleanElement([Element|T], Element, ['-'|CleanedT]) :- 
+	cleanElement(T, Element, CleanedT). 
+cleanElement([H|T], Element, [H|CleanedT]) :- 
+	H \= Element, 
+	cleanElement(T, Element, CleanedT).
+
+
 % Procesa la grilla, aplicando efectos de suma y gravedad hasta que no haya más cambios
 processEffects(Grid, NumOfColumns, EffectsAcc, FinalEffects) :-
 	% Intenta aplicar gravedad
 	(applyGravity(Grid, NumOfColumns, NewGrid) ->
-		% Si se aplicó gravedad, añade el efecto y continúa
-		append(EffectsAcc, [effect(NewGrid, [])], EffectsAcc1),
-		processEffects(NewGrid, NumOfColumns, EffectsAcc1, FinalEffects)
+	% Si se aplicó gravedad, añade el efecto y continúa
+	append(EffectsAcc, [effect(NewGrid, [])], EffectsAcc1),
+	processEffects(NewGrid, NumOfColumns, EffectsAcc1, FinalEffects)
 	; % Si no se aplica gravedades, se intenta sumar
 	applyBlockSum(Grid, NumOfColumns, NewGrid, SumEffects) ->
 		% Si hubo sumas, añade el efecto y continúa
@@ -145,10 +182,10 @@ processEffects(Grid, NumOfColumns, EffectsAcc, FinalEffects) :-
 
 
 /**
- * applyBlockSum(+Grid, +NumOfColumns, -NewGrid, -SumEffects)
- * Busca bloques adyacentes del mismo valor y los suma, generando un nuevo bloque
- * y registrando el efecto de la suma en SumEffects.
- */
+* applyBlockSum(+Grid, +NumOfColumns, -NewGrid, -SumEffects)
+* Busca bloques adyacentes del mismo valor y los suma, generando un nuevo bloque
+* y registrando el efecto de la suma en SumEffects.
+*/
 applyBlockSum(Grid, NumOfColumns, NewGrid, SumEffects) :-
     % Buscar grupos de bloques adyacentes del mismo valor
     findAdjacentBlocks(Grid, NumOfColumns, 0, Blocks, Value),
@@ -193,9 +230,9 @@ findAdjacentBlocks(Grid, NumOfColumns, StartIndex, Blocks, Value) :-
 	findAdjacentBlocks(Grid, NumOfColumns, NextIndex, Blocks, Value).
 
 /**
- * connectedBlock(+Grid, +NumOfColumns, +Pos, +Value, +Visited, -ConnectedPos)
+* connectedBlock(+Grid, +NumOfColumns, +Pos, +Value, +Visited, -ConnectedPos)
  * Encuentra todas las posiciones conectadas con el mismo valor usando DFS.
- */
+*/
 connectedBlock(Grid, _NumOfColumns, Pos, Value, Visited, Pos) :-
 	\+ member(Pos, Visited),
 	Pos >= 0,
@@ -218,9 +255,9 @@ connectedBlock(Grid, NumOfColumns, Pos, Value, Visited, ConnectedPos) :-
 	connectedBlock(Grid, NumOfColumns, NextPos, Value, NewVisited, ConnectedPos).
 
 /**
- * getNeighbors(+Pos, +NumOfColumns, -Neighbors)
- * Devuelve las posiciones adyacentes a una celda (arriba, abajo, izquierda, derecha).
- */
+* getNeighbors(+Pos, +NumOfColumns, -Neighbors)
+* Devuelve las posiciones adyacentes a una celda (arriba, abajo, izquierda, derecha).
+*/
 getNeighbors(Pos, NumOfColumns, Neighbors) :-
 	% Calcular columna
 	Col is Pos mod NumOfColumns,
@@ -297,6 +334,7 @@ findGravityMove(Grid, NumOfColumns, StartIndex, FromPos, ToPos) :-
 	ToPos >= 0,
 	elementAt(ToPos, Grid, '-'),
 	FromPos = StartIndex.
+
 findGravityMove(Grid, NumOfColumns, StartIndex, FromPos, ToPos) :-
 	gridLength(Grid, GridLength),
 	StartIndex < GridLength,
