@@ -27,7 +27,6 @@ function Game() {
   const [comboMessage, setComboMessage] = useState<string | null>(null);
   const [maxTotal, setMaxTotal] = useState<number>(0);
   const [blockMessage, setBlockMessage] = useState<string | null>(null);
-  const [divide, setDivide] = useState<number>(0);
 
   useEffect(() => {
     // This is executed just once, after the first render.
@@ -135,42 +134,43 @@ function Game() {
       if (grid === null) {
         return null;
       }
-      function checkMaxBlockUpdates(effects: EffectTerm[]) {
-      for (const effect of effects) {
-        const [, effectInfo] = effect.args;
-    
-        for (const item of effectInfo) {
-          if (item.functor === 'newBlock') {
-            const newBlockValue = item.args[0];
-    
-            // Ignorar si no es nuevo o si es 8192
-            if (newBlockValue > maxTotal && newBlockValue !== 8192) {
-              setMaxTotal(newBlockValue);
-    
-              if (newBlockValue > 512) {
-                // Desbloqueo: / 8 (2^3) si max < 16384, / 16 (2^4) si  max >= 16384
-                const unlockDivisor = newBlockValue < 16384 ? Math.pow(2, 3) : Math.pow(2, 4);
-                const unlocked = newBlockValue / unlockDivisor;
-    
-                setBlockMessage(`New Block Added: ${unlocked}`);
+function checkMaxBlockUpdates(effects: EffectTerm[]) {
+  let localMax = maxTotal;
+
+  for (const effect of effects) {
+    const [, effectInfo] = effect.args;
+
+    for (const item of effectInfo) {
+      if (item.functor === 'newBlock') {
+        const newBlockValue = item.args[0];
+
+        if (newBlockValue > localMax && newBlockValue !== 8192) {
+          localMax = newBlockValue;
+          setMaxTotal(newBlockValue);
+
+          if (newBlockValue > 512) {
+            const unlockDivisor = newBlockValue < 16384 ? Math.pow(2, 3) : Math.pow(2, 4);
+            const unlocked = newBlockValue / unlockDivisor;
+
+            setBlockMessage(`New Block Added: ${unlocked}`);
+            setTimeout(() => setBlockMessage(null), 2500);
+
+            const removedDivisor = newBlockValue < 16384 ? Math.pow(2, 9) : Math.pow(2, 10);
+            const removed = newBlockValue / removedDivisor;
+
+            if (removed >= 2) {
+              setTimeout(() => {
+                setBlockMessage(`Eliminated Block: ${removed}`);
                 setTimeout(() => setBlockMessage(null), 2500);
-    
-                // Eliminado: / 512 (2^9) si < 16384, / 1024 (2^10) si >= 16384
-                const removedDivisor = newBlockValue < 16384 ? Math.pow(2, 9) : Math.pow(2, 10);
-                const removed = newBlockValue / removedDivisor;
-    
-                if (removed >= 2) {
-                  setTimeout(() => {
-                    setBlockMessage(`Eliminated Block: ${removed}`);
-                    setTimeout(() => setBlockMessage(null), 2500);
-                  }, 3000);
-                }
-              }
+              }, 3000);
             }
           }
         }
       }
     }
+  }
+}
+
       
       return (
         <div className="game">
