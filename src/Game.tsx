@@ -16,8 +16,12 @@ interface NewBlockTerm extends PrologTerm {
   args: [number];
 }
 
+export interface HintResult {
+  maxBlock: number | null;
+  comboCount: number;
+}
+
 function Game() {
-  // State
   const [pengine, setPengine] = useState<any>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
   const [numOfColumns, setNumOfColumns] = useState<number | null>(null);
@@ -29,6 +33,10 @@ function Game() {
   const [comboMessage, setComboMessage] = useState<string | null>(null);
   const [maxTotal, setMaxTotal] = useState<number>(0);
   const [blockMessage, setBlockMessage] = useState<string | null>(null);
+  const [showHints, setShowHints] = useState<boolean>(false);
+  const [hintResults, setHintResults] = useState<HintResult[]>([]);
+  const [calculatingHints, setCalculatingHints] = useState<boolean>(false);
+
 
   useEffect(() => {
     // This is executed just once, after the first render.
@@ -42,8 +50,9 @@ function Game() {
     }
   }, [pengine]);
 
+ 
   async function connectToPenginesServer() {
-    setPengine(await PengineClient.create()); // Await until the server is initialized
+    setPengine(await PengineClient.create());
   }
 
   async function initGame() {
@@ -56,7 +65,7 @@ function Game() {
    
     // Inicializar maxTotal con el valor máximo en la grilla inicial
     setMaxTotal(512);
-  }  
+  }
 
   /**
    * Called when the player clicks on a lane.
@@ -73,39 +82,99 @@ function Game() {
     const gridS = JSON.stringify(grid).replace(/"/g, '');
     const queryS = `shoot(${shootBlock}, ${lane}, ${gridS}, ${numOfColumns}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block)`;
     setWaiting(true);
+    
+    // Hide hints when shooting
+    setShowHints(false);
+    
     const response = await pengine.query(queryS);    
     
     if (response) {      
-      // Reset combo counter at the beginning of a new shot
       animateEffect(response['Effects'], 0);
-      
-      // Update blocks - current becomes next, and get a new next block
       setShootBlock(nextBlock);
       setNextBlock(response['Block']);
-      setShowNextBlock(false); // Reset booster when shooting
+      setShowNextBlock(false);
     } else {
       setWaiting(false);
     }
   }
   
-  /**
-   * Activates the "Next Block" booster to show the upcoming block
-   */
   function handleNextBlockBooster() {
     setShowNextBlock(true);
-    
-    //  Auto-hide the next block after some time
     setTimeout(() => {
       setShowNextBlock(false);
-    }, 5000); // Hide after 5 seconds
+    }, 5000);
+  }
+
+
+  async function handleHintBooster() {
+    if (calculatingHints || !grid || !numOfColumns || !shootBlock || waiting) {
+      return;
+    }
+
+    setCalculatingHints(true);
+    const results: HintResult[] = [];
+    
+    
+    for (let lane = 1; lane <= numOfColumns; lane++) {
+      const result = await calculateLaneHint(lane);
+      results.push(result);
+    }
+    
+    setHintResults(results);
+    setShowHints(true);
+    setCalculatingHints(false);
+    
+    
+    setTimeout(() => {
+      setShowHints(false);
+    }, 7000);
   }
   
-  /**
-   * Displays each grid of the sequence as the current grid in 1sec intervals, and considers the other effect information.
-   * @param effects The list of effects to be animated.
-   * @param comboCount The current combo count for this shot sequence.
-  */
- async function animateEffect(effects: EffectTerm[], comboCount: number = 0) {
+  
+  async function calculateLaneHint(lane: number): Promise<HintResult> {
+    if (!grid || !shootBlock) {
+      return { maxBlock: null, comboCount: 0 };
+    }
+    
+    const gridS = JSON.stringify(grid).replace(/"/g, '');
+    const queryS = `shoot(${shootBlock}, ${lane}, ${gridS}, ${numOfColumns}, Effects)`;
+    
+    try {
+      const response = await pengine.query(queryS);
+      
+      if (response) {
+        const effects = response['Effects'];
+        let maxBlock = null;
+        let comboCount = 0;
+        
+       
+        for (const effect of effects) {
+          const effectInfo = effect.args[1];
+          
+          for (const item of effectInfo) {
+            if (item.functor === 'newBlock') {
+              const blockValue = item.args[0];
+              
+              if (maxBlock === null || blockValue > maxBlock) {
+                maxBlock = blockValue;
+              }
+              
+              comboCount++;
+            }
+          }
+        }
+        
+        return { maxBlock, comboCount };
+      }
+    } catch (error) {
+      console.error(`Error calculating hint for lane ${lane}:`, error);
+    }
+    
+    return { maxBlock: null, comboCount: 0 };
+  }
+
+  
+  async function animateEffect(effects: EffectTerm[], comboCount: number = 0) {
    const effect = effects[0];    
    const [effectGrid, effectInfo] = effect.args;
    setGrid(effectGrid);
@@ -124,7 +193,7 @@ function Game() {
      }
    });
         
-   // If there was a newBlock effect, increment the combo counter
+   
    if (hasNewBlock) {
      const newComboCount = comboCount + 1;
      setComboMessage(`Combo x${newComboCount}`);
@@ -200,11 +269,34 @@ function Game() {
          <div className="block-message">{blockMessage}</div>
        )}
      </div>
-     <Board
-       grid={grid}
-       numOfColumns={numOfColumns!}
-       onLaneClick={handleLaneClick}
-     />
+     <div className="board-container">
+       {showHints && (
+         <div className="hint-overlays">
+           {Array.from({ length: numOfColumns! }).map((_, i) => (
+             <div key={i} className="lane-hint-overlay">
+               {hintResults[i] && (
+                 <div className="hint-content">
+                   {hintResults[i].maxBlock && (
+                     <div className="hint-block">Block {hintResults[i].maxBlock}</div>
+                   )}
+                   {hintResults[i].comboCount > 0 && (
+                     <div className="hint-combo">Combo x{hintResults[i].comboCount}</div>
+                   )}
+                   {!hintResults[i].maxBlock && hintResults[i].comboCount === 0 && (
+                     <div className="hint-none">Sin efectos</div>
+                   )}
+                 </div>
+               )}
+             </div>
+           ))}
+         </div>
+       )}
+       <Board
+         grid={grid}
+         numOfColumns={numOfColumns!}
+         onLaneClick={handleLaneClick}
+       />
+     </div>
      <div className='footer'>
        <div className='blockShoot-container'>
          <div className='blockShoot'>
@@ -216,13 +308,22 @@ function Game() {
            </div>
          )}
        </div>
-       <button 
-         className="next-block-booster" 
-         onClick={handleNextBlockBooster}
-         disabled={showNextBlock || waiting}
-       >
-        Siguiente
-       </button>
+       <div className="boosters">
+          <button 
+            className="next-block-booster" 
+            onClick={handleNextBlockBooster}
+            disabled={showNextBlock || waiting}
+          >
+           Siguiente
+          </button>
+          <button 
+            className="hint-booster" 
+            onClick={handleHintBooster}
+            disabled={showHints || waiting || calculatingHints}
+          >
+           {calculatingHints ? 'Calculando...' : 'Pista'}
+          </button>
+        </div>
      </div>
    </div>
  );
