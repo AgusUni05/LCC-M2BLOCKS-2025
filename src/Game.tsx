@@ -39,13 +39,11 @@ function Game() {
 
 
   useEffect(() => {
-    // This is executed just once, after the first render.
     connectToPenginesServer();
   }, []);
 
   useEffect(() => {
     if (pengine) {
-      // This is executed after pengine was set.
       initGame();
     }
   }, [pengine]);
@@ -83,12 +81,12 @@ function Game() {
     const queryS = `shoot(${shootBlock}, ${lane}, ${gridS}, ${numOfColumns}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block)`;
     setWaiting(true);
     
-    // Hide hints when shooting
+    //esconde la pista cuando se dispara un bloque
     setShowHints(false);
     
     const response = await pengine.query(queryS);    
-    
-    if (response) {      
+    if (response) {    
+    //resetea el contador de combos en un nuevo disparo  
       animateEffect(response['Effects'], 0);
       setShootBlock(nextBlock);
       setNextBlock(response['Block']);
@@ -193,17 +191,16 @@ function Game() {
      }
    });
         
-   
+   //si hay un efecto de nuevo bloque incrementa el contador de combos
    if (hasNewBlock) {
      const newComboCount = comboCount + 1;
      setComboMessage(`Combo x${newComboCount}`);
      
-     // Hide the message after 2 seconds
      setTimeout(() => {
        setComboMessage(null);
      }, 2000);
      
-     // Update comboCount for the next animation
+     //actualiza el contador de combos para la siguiente animación
      comboCount = newComboCount;
    }
    
@@ -230,7 +227,7 @@ function Game() {
      for (const item of effectInfo) {
        if (item.functor === 'newBlock') {
          const newBlockValue = item.args[0];
-
+        //si el nuevo bloque maximo es 8192 no se actualiza el maximo de la grilla ni se elimina un bloque (basado en la grilla dada por al catedra)
          if (newBlockValue > localMax && newBlockValue !== 8192) {
            localMax = newBlockValue;
            setMaxTotal(newBlockValue);
