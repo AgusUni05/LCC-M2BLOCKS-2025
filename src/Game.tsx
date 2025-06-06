@@ -210,7 +210,7 @@ function Game() {
      checkMaxBlockUpdates(effects);
      return;
    }
-   await delay(1000);
+   await delay(700);
    animateEffect(restRGrids, comboCount);
  }
       
