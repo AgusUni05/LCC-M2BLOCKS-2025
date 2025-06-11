@@ -218,11 +218,44 @@ processEffects(Grid, NumOfColumns, EffectsAcc, FinalEffects) :-
 		% Si hubo sumas, añade el efecto y continúa
 		append(EffectsAcc, [effect(NewGrid, SumEffects)], EffectsAcc1),
 		processEffects(NewGrid, NumOfColumns, EffectsAcc1, FinalEffects)
-	; 
-	FinalEffects = EffectsAcc
-	).
-
-
+		; 
+		FinalEffects = EffectsAcc
+		).
+	
+/**
+ * applyGravity(+Grid, +NumOfColumns, -NewGrid)
+ * Aplica gravedad inversa a la grilla, moviendo los bloques hacia arriba si hay espacios vacíos.
+ */
+applyGravity(Grid, NumOfColumns, NewGrid) :-
+	% Buscar un bloque que pueda moverse hacia arriba
+	findGravityMove(Grid, NumOfColumns, 0, FromPos, ToPos),
+	% Mover el bloque
+	elementAt(FromPos, Grid, Block),
+	replaceIn(FromPos + 1, '-', Grid, TempGrid1),
+	replaceIn(ToPos + 1, Block, TempGrid1, NewGrid).
+	
+/**
+ * findGravityMove(+Grid, +NumOfColumns, +StartIndex, -FromPos, -ToPos)
+ * Encuentra un bloque que pueda moverse hacia arriba debido a la gravedad.
+ */
+findGravityMove(Grid, NumOfColumns, StartIndex, FromPos, ToPos) :-
+	gridLength(Grid, GridLength),
+	StartIndex < GridLength,
+	elementAt(StartIndex, Grid, Elem),
+	Elem \= '-',
+	number(Elem),
+	% Verificar si hay espacio vacío arriba
+	ToPos is StartIndex - NumOfColumns,
+	ToPos >= 0,
+	elementAt(ToPos, Grid, '-'),
+	FromPos = StartIndex.
+	
+findGravityMove(Grid, NumOfColumns, StartIndex, FromPos, ToPos) :-
+	gridLength(Grid, GridLength),
+	StartIndex < GridLength,
+	NextIndex is StartIndex + 1,
+	findGravityMove(Grid, NumOfColumns, NextIndex, FromPos, ToPos).
+	
 /**
 * applyBlockSum(+Grid, +NumOfColumns, -NewGrid, -SumEffects)
 * Busca bloques adyacentes del mismo valor y los suma, generando un nuevo bloque
@@ -273,7 +306,7 @@ findAdjacentBlocks(Grid, NumOfColumns, StartIndex, Blocks, Value) :-
 
 /**
 * connectedBlock(+Grid, +NumOfColumns, +Pos, +Value, +Visited, -ConnectedPos)
- * Encuentra todas las posiciones conectadas con el mismo valor usando DFS.
+* Encuentra todas las posiciones conectadas con el mismo valor usando DFS.
 */
 connectedBlock(Grid, _NumOfColumns, Pos, Value, Visited, Pos) :-
 	\+ member(Pos, Visited),
@@ -349,39 +382,6 @@ countElements([_|T], N) :-
 	countElements(T, N1), 
 	N is N1 + 1.
 
-/**
- * applyGravity(+Grid, +NumOfColumns, -NewGrid)
- * Aplica gravedad inversa a la grilla, moviendo los bloques hacia arriba si hay espacios vacíos.
- */
-applyGravity(Grid, NumOfColumns, NewGrid) :-
-	% Buscar un bloque que pueda moverse hacia arriba
-	findGravityMove(Grid, NumOfColumns, 0, FromPos, ToPos),
-	% Mover el bloque
-	elementAt(FromPos, Grid, Block),
-	replaceIn(FromPos + 1, '-', Grid, TempGrid1),
-	replaceIn(ToPos + 1, Block, TempGrid1, NewGrid).
-
-/**
- * findGravityMove(+Grid, +NumOfColumns, +StartIndex, -FromPos, -ToPos)
- * Encuentra un bloque que pueda moverse hacia arriba debido a la gravedad.
- */
-findGravityMove(Grid, NumOfColumns, StartIndex, FromPos, ToPos) :-
-	gridLength(Grid, GridLength),
-	StartIndex < GridLength,
-	elementAt(StartIndex, Grid, Elem),
-	Elem \= '-',
-	number(Elem),
-	% Verificar si hay espacio vacío arriba
-	ToPos is StartIndex - NumOfColumns,
-	ToPos >= 0,
-	elementAt(ToPos, Grid, '-'),
-	FromPos = StartIndex.
-
-findGravityMove(Grid, NumOfColumns, StartIndex, FromPos, ToPos) :-
-	gridLength(Grid, GridLength),
-	StartIndex < GridLength,
-	NextIndex is StartIndex + 1,
-	findGravityMove(Grid, NumOfColumns, NextIndex, FromPos, ToPos).
 
 % elementAt(+Indice, +Lista, -Elemento) obtiene el elemento en la posición Indice de la lista Lista.
 elementAt(0, [Cabeza|_], Cabeza).
