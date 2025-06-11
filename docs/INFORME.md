@@ -73,12 +73,14 @@ La muestra de carteles con avisos se maneja íntegramente desde el front-end (cl
   - Obtiene el máximo con `maxList/2`.
   - Calcula el rango generable con `blockRange/2`.
   - Elimina los bloques menores al mínimo mediante `cleanElement/2`.
+  - Por convencion, siempre que se llame a shoot/5 se va a consultar si es necesario limpiar bloques que esten fuera de rango.
 
 - **`processEffects/4`**  
   Aplica recursivamente efectos de gravedad y merges mientras estos sean posibles.
   - Verifica si hay gravedad aplicable (`applyGravity/3`), si se aplica, agrega el efecto y continúa recursión.
   - Si no, verifica si hay combinaciones posibles (`applyBlockSum/4`).
   - Finaliza cuando no quedan más efectos, devolviendo la lista de transformaciones.
+  - Por convencion, siempre se va a consultar primero si hay que aplicar gravedades y luego se va a aplicar las sumas si se debe.
 
 - **`applyGravity/3`**  
   Simula gravedad inversa: desplaza bloques hacia arriba si hay espacios vacíos encima.
@@ -92,5 +94,94 @@ La muestra de carteles con avisos se maneja íntegramente desde el front-end (cl
   - Elimina los bloques originales con `removeBlocks/3` y coloca el nuevo bloque con `replaceIn/4`.
 
 ---
+## Casos de test
+Explotando la posibilidad de inicializar la grilla con valores predefinidos que nos brinda init/2, se muestran casos de test significativos de situaciones comunes a la hora de jugar al juego, mostrando capturas de pantalla del paso a paso que sucede en el momento.
 
-Queda agregar capturas con casos de test, completar conn aspectos positivos de la resolucion desafios que encontramos y explicar la parte de typescript destacada
+### Gravedad luego de una suma
+![grav1](/docs/images/Gravedad1.png) 
+
+![grav2](/docs/images/gravedad2.png)
+
+![grav3](/docs/images/gravedad3.png)
+
+![grav4](/docs/images/gravedad4.png)
+
+![grav5](/docs/images/gravedad5.png)
+
+- En este caso vemos como luego de aplicarse una suma a izquierda luego de dispararse el 16, se produce una suma a izquierda y el 4 sube.
+
+### Suma luego de aplicarse gravedad
+
+![sumgrav1](/docs/images/sumaygravedad1.png)
+
+![sumgrav2](/docs/images/sumaygravedad2.png)
+
+![sumgrav3](/docs/images/sumaygravedad3.png)
+
+![sumgrav4](/docs/images/sumaygravedad4.png)
+
+![sumgrav5](/docs/images/sumaygravedad5.png)
+
+![sumgrav6](/docs/images/sumaygravedad6.png)
+
+- En este caso vemos como luego de sumarse a izquierda los dos 4, el 32 sube, luego se suman los dos 8 y finalmente los dos 32. Por desicion de diseño, siempre primero se va a aplicar las gravedades necesarias y luego las sumas.
+
+### Suma en cadena de numeros
+
+![sumaprog1](/docs/images/sumaProgresiva1.png)
+
+![sumaprog2](/docs/images/sumaprogresiva2.png)
+
+![sumaprog3](/docs/images/sumaprogresiva3.png)
+
+![sumaprog4](/docs/images/sumaprogresiva4.png)
+
+![sumaprog5](/docs/images/sumaprogresiva5.png)
+
+![sumaprog6](/docs/images/sumaprogresiva6.png)
+
+- Aqui vemos como luego de dispararse el 8, se hacen las sumas correspondientes en cadena, siempre subiendo los bloques, respetando la gravedad invertida.
+
+### Suma de a 3 bloques adyacentes
+
+![sum3_1](/docs/images/sumade3_1.png)
+
+![sum3_2](/docs/images/sumade3_2.png)
+
+![sum3_3](/docs/images/sumade3_3.png)
+
+### Suma de a 4 bloques adyacentes
+
+![sum4_1](/docs/images/suma4_1.png)
+
+![sum4_2](/docs/images/suma4_2.png)
+
+![sum4_3](/docs/images/suma4_3.png)
+
+### Muestra de carteles de nuevo bloque desbloqueado
+
+![cartel1](/docs/images/muestraCartel1.png)
+
+![cartel2](/docs/images/MuestraCartel2.png)
+
+![cartel3](/docs/images/MuestraCartel3.png)
+
+### Muestra de cartel y limpieza de bloques fuera de rango
+
+![limp1](/docs/images/cartel2_1.png)
+
+![limp2](/docs/images/cartel2_2.png)
+
+![limp3](/docs/images/cartel2_3.png)
+
+![limp4](/docs/images/cartel2_4.png)
+
+![limp5](/docs/images/cartel2_5.png)
+
+![limp6](/docs/images/cartel2_6.png)
+
+![limp7](/docs/images/cartel2_7.png)
+
+![limp8](/docs/images/cartel2_8.png)
+
+- En este ejemplo, al disparar el 128, primero se limpia el 2 que esta fuera de rango (ya que no se genera mas como bloque a disparar), y luego se aplican las sumas correspondientes hasta llegar al 2048, y se muestran los respectivos carteles.

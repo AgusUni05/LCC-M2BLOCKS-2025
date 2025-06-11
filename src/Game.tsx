@@ -36,7 +36,7 @@ function Game() {
   const [showHints, setShowHints] = useState<boolean>(false);
   const [hintResults, setHintResults] = useState<HintResult[]>([]);
   const [calculatingHints, setCalculatingHints] = useState<boolean>(false);
-
+const [comboMessageTimer, setComboMessageTimer] = useState<number | null>(null);
 
   useEffect(() => {
     connectToPenginesServer();
@@ -194,12 +194,21 @@ function Game() {
    //si hay un efecto de nuevo bloque incrementa el contador de combos
    if (hasNewBlock) {
      const newComboCount = comboCount + 1;
-     setComboMessage(`Combo x${newComboCount}`);
-     
-     setTimeout(() => {
-       setComboMessage(null);
-     }, 2000);
-     
+       // Limpia el timer anterior si existe
+    if (comboMessageTimer) {
+      clearTimeout(comboMessageTimer);
+    }
+    
+    setComboMessage(`Combo x${newComboCount}`);
+    
+    // Guarda la referencia al nuevo timer
+    const timerId = window.setTimeout(() => {
+      setComboMessage(null);
+      setComboMessageTimer(null);
+    }, 2500);
+    
+    setComboMessageTimer(timerId as unknown as number);
+    
      //actualiza el contador de combos para la siguiente animación
      comboCount = newComboCount;
    }
