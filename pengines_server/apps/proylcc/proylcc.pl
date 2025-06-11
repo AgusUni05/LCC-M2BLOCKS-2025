@@ -34,16 +34,16 @@ blockRange(Max, Blocks) :-
 ; Max =< 65536 -> Blocks = [128,256,512,1024,2048,4096] % se retira el 64
 ; Max =< 131072 -> Blocks = [256,512,1024,2048,4096,8192] % se retira el 128
 ; Max =< 262144 -> Blocks = [512,1024,2048,4096,8192,16384] % se retira el 256
-; calculate_block_range(Max, Blocks) % Para valores mayores a 262144
+; calculateBlockRange(Max, Blocks) % Para valores mayores a 262144
 ).
 
 
 /**
- * calculate_block_range(+Max, -Blocks)
+ * calculateBlockRange(+Max, -Blocks)
  * Calcula la lista de posibles bloques para valores mayores a 262144
  * Basado en la regla: MaxBlock = 2^(log2(Max)-4), MinBlock = 2^(log2(Max)-9)
  */
-calculate_block_range(Max, Blocks) :-
+calculateBlockRange(Max, Blocks) :-
     % Calcular el logaritmo en base 2 del máximo
     log2(Max, Log2Max),
     % Calcular exponente del máximo bloque (restar 4)
@@ -51,7 +51,7 @@ calculate_block_range(Max, Blocks) :-
     % Calcular exponente del mínimo bloque (restar 9)
     ExpMin is floor(Log2Max) - 9,
     % Generar la lista de potencias de 2 en ese rango
-    generate_powers_range(ExpMin, ExpMax, Blocks).
+    generatePowersRange(ExpMin, ExpMax, Blocks).
 
 /**
  * log2(+N, -Result)
@@ -61,21 +61,21 @@ log2(N, Result) :-
     Result is log(N) / log(2).
 
 /**
- * generate_powers_range(+MinExp, +MaxExp, -PowersList)
+ * generatePowersRange(+MinExp, +MaxExp, -PowersList)
  * Genera una lista de potencias de 2 desde 2^MinExp hasta 2^MaxExp
  */
-generate_powers_range(MinExp, MaxExp, PowersList) :-
-    generate_powers_range_aux(MinExp, MaxExp, [], PowersList).
+generatePowersRange(MinExp, MaxExp, PowersList) :-
+    generatePowersRange_aux(MinExp, MaxExp, [], PowersList).
 
-generate_powers_range_aux(Exp, MaxExp, Acc, PowersList) :-
+generatePowersRange_aux(Exp, MaxExp, Acc, PowersList) :-
     Exp > MaxExp,
     reverse(Acc, PowersList). % Invertir la lista para tener orden ascendente
 
-generate_powers_range_aux(Exp, MaxExp, Acc, PowersList) :-
+generatePowersRange_aux(Exp, MaxExp, Acc, PowersList) :-
     Exp =< MaxExp,
     Power is 2**Exp,
     NextExp is Exp + 1,
-    generate_powers_range_aux(NextExp, MaxExp, [Power|Acc], PowersList).
+    generatePowersRange_aux(NextExp, MaxExp, [Power|Acc], PowersList).
 
 
 % nonEmpty(+Grid, -GridValues) extrae los valores no vacíos de la grilla
