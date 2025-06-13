@@ -228,40 +228,48 @@ const [comboMessageTimer, setComboMessageTimer] = useState<number | null>(null);
  }
 
  function checkMaxBlockUpdates(effects: EffectTerm[]) {
-   let localMax = maxTotal;
+  let localMax = maxTotal;
 
-   for (const effect of effects) {
-     const [, effectInfo] = effect.args;
+  for (const effect of effects) {
+    const [, effectInfo] = effect.args;
 
-     for (const item of effectInfo) {
-       if (item.functor === 'newBlock') {
-         const newBlockValue = item.args[0];
+    for (const item of effectInfo) {
+      if (item.functor === 'newBlock') {
+        const newBlockValue = item.args[0];
         //si el nuevo bloque maximo es 8192 no se actualiza el maximo de la grilla ni se elimina un bloque (basado en la grilla dada por al catedra)
-         if (newBlockValue > localMax && newBlockValue !== 8192) {
-           localMax = newBlockValue;
-           setMaxTotal(newBlockValue);
+        if (newBlockValue > localMax && newBlockValue !== 8192) {
+          localMax = newBlockValue;
+          setMaxTotal(newBlockValue);
 
-           if (newBlockValue > 512) {
-             const unlockDivisor = newBlockValue < 16384 ? Math.pow(2, 3) : Math.pow(2, 4);
-             const unlocked = newBlockValue / unlockDivisor;
+          if (newBlockValue >= 512) {
+            // Primer mensaje: Nuevo bloque máximo alcanzado
+            setBlockMessage(`New Max Block: ${newBlockValue}!`);
+            setTimeout(() => setBlockMessage(null), 1500);
+            
+            // Segundo mensaje: Nuevo bloque agregado al rango
+            setTimeout(() => {
+              const unlockDivisor = newBlockValue < 16384 ? Math.pow(2, 3) : Math.pow(2, 4);
+              const unlocked = newBlockValue / unlockDivisor;
 
-             setBlockMessage(`New Block Added: ${unlocked}`);
-             setTimeout(() => setBlockMessage(null), 2500);
+              setBlockMessage(`New Block Added: ${unlocked}`);
+              setTimeout(() => setBlockMessage(null), 1500);
+              
+              // Tercer mensaje: Bloque eliminado del rango
+              const removedDivisor = newBlockValue < 16384 ? Math.pow(2, 9) : Math.pow(2, 10);
+              const removed = newBlockValue / removedDivisor;
 
-             const removedDivisor = newBlockValue < 16384 ? Math.pow(2, 9) : Math.pow(2, 10);
-             const removed = newBlockValue / removedDivisor;
-
-             if (removed >= 2) {
-               setTimeout(() => {
-                 setBlockMessage(`Eliminated Block: ${removed}`);
-                 setTimeout(() => setBlockMessage(null), 2500);
-               }, 3000);
-             }
-           }
-         }
-       }
-     }
-   }
+              if (removed >= 2) {
+                setTimeout(() => {
+                  setBlockMessage(`Eliminated Block: ${removed}`);
+                  setTimeout(() => setBlockMessage(null), 2500);
+                }, 3000);
+              }
+            }, 3000);
+          }
+        }
+      }
+    }
+  }
  }
 
  return (
