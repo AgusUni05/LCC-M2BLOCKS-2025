@@ -185,3 +185,55 @@ Explotando la posibilidad de inicializar la grilla con valores predefinidos que 
 ![limp8](/docs/images/cartel2_8.png)
 
 - En este ejemplo, al disparar el 128, primero se limpia el 2 que esta fuera de rango (ya que no se genera mas como bloque a disparar), y luego se aplican las sumas correspondientes hasta llegar al 2048, y se muestran los respectivos carteles.
+
+### Botones booster
+
+![bot1](/docs/images/botones1.png)
+
+![bot2](/docs/images/botones2.png)
+
+![bot3](/docs/images/botones3.png)
+
+![bot4](/docs/images/botones4.png)
+
+![bot5](/docs/images/botones5.png)
+
+---
+
+## Estrategias TypeScript
+
+A continuación, explicamos las estrategias de las funcionalidades llevadas a cabo por el front-end del juego, en la clase Game.tsx centrándose en el alto nivel y no en implementación.
+
+### Variables importantes: 
+`maxTotal` : se almacena en esta clase el valor máximo de la grilla para poder mostrar los carteles pertinentes. Lo hicimos en esta capa porque nos resulta más entendible para la realización de los carteles. 
+
+`nextBlock` : se lo inicializa al arrancar el juego para almacenar el segundo bloque, luego de un disparo su valor se lo pasa al bloque actual a disparar y se le asigna el random Block generado por prolog.
+
+`hintResults` : es un arreglo de hintResult, siendo esta una interface que va a guardar un maxBlock y un comboCount. Tiene una componente por cada carril de la grilla.
+
+### Mensajes y Botones
+
+#### Mensajes de Combo xN
+
+Cada vez que un disparo genera una combinación de bloques (fusión mediante la lógica de `newBlock`), se incrementa un contador de combos. Este contador se reinicia con cada nuevo disparo.
+El juego muestra un cartel temporal como "Combo x2", "Combo x3", etc., durante 2.5 segundos, y se actualiza si el combo crece antes de que desaparezca. Esto refuerza visualmente el efecto de "jugadas en cadena".
+
+#### Mensajes de Nuevos Bloques 
+(New Max Block, New Block Added, Eliminated Block)
+
+Cada vez que se genera un bloque nuevo que supera al máximo histórico (`maxTotal`), se muestran secuencialmente estos mensajes:
+- New Max Block: Informa el nuevo valor desbloqueado.
+- New Block Added: Calcula qué bloque nuevo se habilita en el rango de generación (por ejemplo, si se desbloquea el 4096, se puede empezar a generar el 512) aplicando los cálculos de potencias correspondientes, consistentes con el enunciado del proyecto.
+- Eliminated Block: Si el rango cambia, también se elimina un bloque de menor valor (e.j., dejar de generar el 2).
+
+Cada mensaje se muestra por un tiempo breve, en secuencia, para no saturar al jugador.
+
+#### Botón de Bloque Siguiente
+El botón "Siguiente" permite al jugador ver durante 5 segundos cuál será el próximo bloque a disparar. Al iniciarse el juego por primera vez con `initGame()`, se obtiene el próximo bloque a disparar y su siguiente, y a partir de ahí, luego de cada disparo, se actualiza el bloque próximo, manteniendo los dos bloques en variables. Los dos bloques (actual y siguiente) se van a mantener en todo momento, independientemente de que el jugador presione o no el botón booster bloque siguiente.
+
+#### Botón de Pista
+El botón "Pista" calcula una sugerencia para cada carril enviando una consulta de disparo por cada línea, analizando las sumas que se harían (combos x N) y el bloque máximo que se obtendría a partir de disparar en ese carril, todo esto se obtiene recorriendo la lista de efectos que se obtiene de la consulta enviada a prolog.
+
+#### Técnica del board-container
+Originalmente, los carteles de pista (hints) se superponian en el centro del juego.
+Para resolver esto, se encapsuló el componente Board dentro de un contenedor llamado board-container. Este contenedor actúa como referencia de posicionamiento relativa, permitiendo que cada cartel de pista se ubique directamente encima de su carril correspondiente. Esta técnica mejora la precisión visual sin alterar la lógica del tablero.

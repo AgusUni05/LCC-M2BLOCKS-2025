@@ -36,7 +36,7 @@ function Game() {
   const [showHints, setShowHints] = useState<boolean>(false);
   const [hintResults, setHintResults] = useState<HintResult[]>([]);
   const [calculatingHints, setCalculatingHints] = useState<boolean>(false);
-const [comboMessageTimer, setComboMessageTimer] = useState<number | null>(null);
+  const [comboMessageTimer, setComboMessageTimer] = useState<number | null>(null);
 
   useEffect(() => {
     connectToPenginesServer();
@@ -236,17 +236,18 @@ const [comboMessageTimer, setComboMessageTimer] = useState<number | null>(null);
     for (const item of effectInfo) {
       if (item.functor === 'newBlock') {
         const newBlockValue = item.args[0];
+        //Mensaje de nuevo bloque máximo (modularizado para mantener la lógica clara),  repite control de chequeo de bloques maximos
+        if (newBlockValue > localMax && newBlockValue > 512){
+          setBlockMessage(`New Max Block: ${newBlockValue}!`);
+          setTimeout(() => setBlockMessage(null), 1500);
+        }
+
         //si el nuevo bloque maximo es 8192 no se actualiza el maximo de la grilla ni se elimina un bloque (basado en la grilla dada por al catedra)
         if (newBlockValue > localMax && newBlockValue !== 8192) {
           localMax = newBlockValue;
           setMaxTotal(newBlockValue);
 
-          if (newBlockValue >= 512) {
-            // Primer mensaje: Nuevo bloque máximo alcanzado
-            setBlockMessage(`New Max Block: ${newBlockValue}!`);
-            setTimeout(() => setBlockMessage(null), 1500);
-            
-            // Segundo mensaje: Nuevo bloque agregado al rango
+          if (newBlockValue > 512) {
             setTimeout(() => {
               const unlockDivisor = newBlockValue < 16384 ? Math.pow(2, 3) : Math.pow(2, 4);
               const unlocked = newBlockValue / unlockDivisor;
