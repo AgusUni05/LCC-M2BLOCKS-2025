@@ -231,8 +231,10 @@ applyGravity(Grid, NumOfColumns, NewGrid) :-
 	findGravityMove(Grid, NumOfColumns, 0, FromPos, ToPos),
 	% Mover el bloque
 	elementAt(FromPos, Grid, Block),
-	replaceIn(FromPos + 1, '-', Grid, TempGrid1),
-	replaceIn(ToPos + 1, Block, TempGrid1, NewGrid).
+	FromPos0 is FromPos + 1,
+	ToPos0 is ToPos + 1,
+	replaceIn(FromPos0, '-', Grid, TempGrid1),
+	replaceIn(ToPos0, Block, TempGrid1, NewGrid).
 	
 /**
  * findGravityMove(+Grid, +NumOfColumns, +StartIndex, -FromPos, -ToPos)
