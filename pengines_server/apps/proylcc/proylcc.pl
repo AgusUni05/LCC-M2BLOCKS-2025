@@ -390,6 +390,3 @@ elementAt(0, [Cabeza|_], Cabeza).
 elementAt(N, [_|Resto], Elemento) :-
     N1 is N - 1,
     elementAt(N1, Resto, Elemento).
-
-
-

@@ -37,6 +37,7 @@ function Game() {
   const [hintResults, setHintResults] = useState<HintResult[]>([]);
   const [calculatingHints, setCalculatingHints] = useState<boolean>(false);
   const [comboMessageTimer, setComboMessageTimer] = useState<number | null>(null);
+  const [gameOver, setGameOver] = useState<boolean>(false);
 
   useEffect(() => {
     connectToPenginesServer();
@@ -48,7 +49,15 @@ function Game() {
     }
   }, [pengine]);
 
- 
+  // Añade este useEffect para limpiar los timers
+  useEffect(() => {
+    return () => {
+      if (comboMessageTimer) {
+        clearTimeout(comboMessageTimer);
+      }
+    };
+  }, [comboMessageTimer]);
+
   async function connectToPenginesServer() {
     setPengine(await PengineClient.create());
   }
@@ -91,6 +100,8 @@ function Game() {
       setShootBlock(nextBlock);
       setNextBlock(response['Block']);
       setShowNextBlock(false);
+      
+      
     } else {
       setWaiting(false);
     }
@@ -173,54 +184,60 @@ function Game() {
 
   
   async function animateEffect(effects: EffectTerm[], comboCount: number = 0) {
-   const effect = effects[0];    
-   const [effectGrid, effectInfo] = effect.args;
-   setGrid(effectGrid);
-   
-   let hasNewBlock = false;
-   
-   effectInfo.forEach((effectInfoItem) => {
-     const { functor, args } = effectInfoItem;
-     switch (functor) {
-       case 'newBlock':
-         setScore(score => score + args[0]);
-         hasNewBlock = true;
-         break;
-       default:
-         break;
-     }
-   });
+    const effect = effects[0];    
+    const [effectGrid, effectInfo] = effect.args;
+    setGrid(effectGrid); // Esta actualización es asíncrona
+    
+    let hasNewBlock = false;
+    
+    effectInfo.forEach((effectInfoItem) => {
+      const { functor, args } = effectInfoItem;
+      switch (functor) {
+        case 'newBlock':
+          setScore(score => score + args[0]);
+          hasNewBlock = true;
+          break;
+        default:
+          break;
+      }
+    });
         
-   //si hay un efecto de nuevo bloque incrementa el contador de combos
-   if (hasNewBlock) {
-     const newComboCount = comboCount + 1;
+    //si hay un efecto de nuevo bloque incrementa el contador de combos
+    if (hasNewBlock) {
+      const newComboCount = comboCount + 1;
        // Limpia el timer anterior si existe
-    if (comboMessageTimer) {
-      clearTimeout(comboMessageTimer);
+      if (comboMessageTimer) {
+        clearTimeout(comboMessageTimer);
+      }
+      
+      setComboMessage(`Combo x${newComboCount}`);
+      
+      // Guarda la referencia al nuevo timer
+      const timerId = window.setTimeout(() => {
+        setComboMessage(null);
+        setComboMessageTimer(null);
+      }, 2500);
+      
+      setComboMessageTimer(timerId as unknown as number);
+      
+       //actualiza el contador de combos para la siguiente animación
+     comboCount = newComboCount;
     }
     
-    setComboMessage(`Combo x${newComboCount}`);
-    
-    // Guarda la referencia al nuevo timer
-    const timerId = window.setTimeout(() => {
-      setComboMessage(null);
-      setComboMessageTimer(null);
-    }, 2500);
-    
-    setComboMessageTimer(timerId as unknown as number);
-    
-     //actualiza el contador de combos para la siguiente animación
-     comboCount = newComboCount;
-   }
-   
-   const restRGrids = effects.slice(1);
-   if (restRGrids.length === 0) {
-     setWaiting(false);
-     checkMaxBlockUpdates(effects);
-     return;
-   }
-   await delay(700);
-   animateEffect(restRGrids, comboCount);
+    const restRGrids = effects.slice(1);
+    if (restRGrids.length === 0) {
+      setWaiting(false);
+      checkMaxBlockUpdates(effects);
+      
+      // Verificar usando effectGrid directamente luego del efecto si la grilla ya esta llena y no se puede seguir jugando
+      const hasEmptySpace = effectGrid.some(cell => cell === "-");
+      if (!hasEmptySpace) {
+        setGameOver(true);
+      }
+      return;
+    }
+    await delay(700);
+    animateEffect(restRGrids, comboCount);
  }
       
  if (grid === null) {
@@ -272,6 +289,23 @@ function Game() {
     }
   }
  }
+
+ 
+ function restartGame() {
+  setGameOver(false);
+  setScore(0);
+  setWaiting(true); // Prevenir interacciones durante el inicio
+  setComboMessage(null);
+  setBlockMessage(null);
+  setShowHints(false);
+  setHintResults([]);
+  setMaxTotal(512); // Restablecer el valor máximo
+  
+  // Reinicia el juego
+  initGame().then(() => {
+    setWaiting(false);
+  });
+}
 
  return (
    <div className="game">
@@ -340,6 +374,21 @@ function Game() {
           </button>
         </div>
      </div>
+     {/* Modal de fin de juego */}
+    {gameOver && (
+      <div className="game-over-overlay">
+        <div className="game-over-modal">
+          <h2>¡Juego Terminado!</h2>
+          <p>La grilla está llena. Tu puntuación final: {score}</p>
+          <button 
+            className="restart-button"
+            onClick={restartGame}
+          >
+            Jugar de nuevo
+          </button>
+        </div>
+      </div>
+    )}
    </div>
  );
 }
