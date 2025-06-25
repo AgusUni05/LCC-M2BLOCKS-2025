@@ -237,3 +237,9 @@ El botón "Pista" calcula una sugerencia para cada carril enviando una consulta 
 #### Técnica del board-container
 Originalmente, los carteles de pista (hints) se superponian en el centro del juego.
 Para resolver esto, se encapsuló el componente Board dentro de un contenedor llamado board-container. Este contenedor actúa como referencia de posicionamiento relativa, permitiendo que cada cartel de pista se ubique directamente encima de su carril correspondiente. Esta técnica mejora la precisión visual sin alterar la lógica del tablero.
+
+#### Mensajes de Game Over
+Se verifica si la grilla se completó despues de procesar todos los efectos de animaciones, si no se encuentra ningun espacio vacio('-') se setea game over en true. Esto activa un modal que hace  aparecer un cartel con un mensaje de game over y la puntuacion final. Dentro de ese cartel aparecerá el boton de resetear juego.
+
+#### Botón de Resetear Juego
+Al hacer click en "Jugar de nuevo" se reestablecen todos los valores iniciales  y se llama a `initGame()` para generar una nueva grilla y bloques.
