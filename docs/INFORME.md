@@ -73,14 +73,14 @@ La muestra de carteles con avisos se maneja íntegramente desde el front-end (cl
   - Obtiene el máximo con `maxList/2`.
   - Calcula el rango generable con `blockRange/2`.
   - Elimina los bloques menores al mínimo mediante `cleanElement/2`.
-  - Por convencion, siempre que se llame a shoot/5 se va a consultar si es necesario limpiar bloques que esten fuera de rango.
+  - Por convención, siempre que se llame a shoot/5 se va a consultar si es necesario limpiar bloques que esten fuera de rango.
 
 - **`processEffects/4`**  
   Aplica recursivamente efectos de gravedad y merges mientras estos sean posibles.
   - Verifica si hay gravedad aplicable (`applyGravity/3`), si se aplica, agrega el efecto y continúa recursión.
   - Si no, verifica si hay combinaciones posibles (`applyBlockSum/4`).
   - Finaliza cuando no quedan más efectos, devolviendo la lista de transformaciones.
-  - Por convencion, siempre se va a consultar primero si hay que aplicar gravedades y luego se va a aplicar las sumas si se debe.
+  - Por convención, siempre se va a consultar primero si hay que aplicar gravedades y luego se va a aplicar las sumas si se debe.
 
 - **`applyGravity/3`**  
   Simula gravedad inversa: desplaza bloques hacia arriba si hay espacios vacíos encima.
@@ -124,9 +124,9 @@ Explotando la posibilidad de inicializar la grilla con valores predefinidos que 
 
 ![sumgrav6](/docs/images/sumaygravedad6.png)
 
-- En este caso vemos como luego de sumarse a izquierda los dos 4, el 32 sube, luego se suman los dos 8 y finalmente los dos 32. Por desicion de diseño, siempre primero se va a aplicar las gravedades necesarias y luego las sumas.
+- En este caso vemos como luego de sumarse a izquierda los dos 4, el 32 sube, luego se suman los dos 8 y finalmente los dos 32. Por desición de diseño, siempre primero se va a aplicar las gravedades necesarias y luego las sumas.
 
-### Suma en cadena de numeros
+### Suma en cadena de números
 
 ![sumaprog1](/docs/images/sumaProgresiva1.png)
 
@@ -239,7 +239,16 @@ Originalmente, los carteles de pista (hints) se superponian en el centro del jue
 Para resolver esto, se encapsuló el componente Board dentro de un contenedor llamado board-container. Este contenedor actúa como referencia de posicionamiento relativa, permitiendo que cada cartel de pista se ubique directamente encima de su carril correspondiente. Esta técnica mejora la precisión visual sin alterar la lógica del tablero.
 
 #### Mensajes de Game Over
-Se verifica si la grilla se completó despues de procesar todos los efectos de animaciones, si no se encuentra ningun espacio vacio('-') se setea game over en true. Esto activa un modal que hace  aparecer un cartel con un mensaje de game over y la puntuacion final. Dentro de ese cartel aparecerá el boton de resetear juego.
+Se verifica si la grilla se completó después de procesar todos los efectos de animaciones, si no se encuentra ningún espacio vacio('-') se setea game over en true. Esto activa un modal que hace  aparecer un cartel con un mensaje de game over y la puntuacion final. Dentro de ese cartel aparecerá el boton de resetear juego.
 
 #### Botón de Resetear Juego
 Al hacer click en "Jugar de nuevo" se reestablecen todos los valores iniciales  y se llama a `initGame()` para generar una nueva grilla y bloques.
+
+#### Formateo de bloques con números grandes
+En la clase `Block.tsx`, se agregó la función `formatBlockValue()`, donde esta va a formatear el valor del bloque dependiendo de la unidad del valor que le llega por parámetro, donde si el número es menor a 10.000 se deja como esta, pero si es mayor o igual a 10.000 se trunca quitándole tres ceros y al valor que le queda se le va a concatenar una "K" (representando la unidad de mil), o si el número es mayor a 1.000.000 se trunca quitándole seis ceros, y concatenandole al valor que queda una "M" (representando la unidad de millon). Esto facilita la lectura de los valores de los bloques, cuando se llegan a estos números grandes, generando una mejor experiencia de juego.
+
+#### Coloración de bloques de valores grandes
+En la clase `util.ts` se modificó la función `numberToColor()` de manera que, para valores pequeños predefinidos esta va a devolver el color en hexadecimal como lo hacía antes, pero para números mayores a 262144, va a retornar de manera génerica un color en hexadecimal único para este valor, asegurándose que sea consistente este color para toda la partida, y entre partidas. Esto se va a hacer aplicándole una función de hash al número, luego se le va a aplicar una corrección de saturación y brillo para mejorar la tonificación del color, y con estos datos se va a devolver el color en hexadecimal correspondiente.
+
+# Conclusión
+La integración de Prolog y TypeScript en el desarrollo de M2 Blocks permitió explotar al máximo las ventajas de la programación lógica. Gracias a Prolog, fue posible expresar de manera concisa y declarativa reglas complejas como la gravedad invertida, la detección de combinaciones y la generación de efectos en la grilla, utilizando patrones y recursividad de forma natural. Esto facilitó la implementación de la lógica del juego, haciendo el código más claro, fácil de modificar y de extender para nuevas reglas o boosters. Por su parte, TypeScript y React aportaron una interfaz moderna y dinámica, permitiendo una comunicación fluida con el motor lógico y una experiencia de usuario atractiva. La combinación de ambos enfoques resultó en una solución robusta, modular y mantenible, que aprovecha la expresividad de Prolog para la lógica y la versatilidad de TypeScript para la presentación y la interacción.

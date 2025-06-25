@@ -17,12 +17,12 @@ function formatBlockValue(value: number): string {
     
     if (value >= 1000000) {
         const millions = Math.floor(value / 1000000);
-        return `${millions}m`;
+        return `${millions}M`;
     }
     
     if (value >= 10000) {
         const thousands = Math.floor(value / 1000);
-        return `${thousands}k`;
+        return `${thousands}K`;
     }
     
     return value.toString();
