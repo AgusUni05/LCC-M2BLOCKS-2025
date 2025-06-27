@@ -149,7 +149,10 @@ Explotando la posibilidad de inicializar la grilla con valores predefinidos que 
 ![sum3_2](/docs/images/sumade3_2.png)
 
 ![sum3_3](/docs/images/sumade3_3.png)
-
+- Consultas enviadas al servidor de prolog: 
+  - init(Grid, NumOfColumns), randomBlock(Grid, Block), randomBlock(Grid, NextBlock)
+  - shoot(4, 4, [-,-,-,4,2,-,-,-,-,4,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-], 5, Effects), last(Effects, effect(RGrid,_))
+  - shoot(2, 2, [-,-,-,16,2,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-], 5, Effects), last(Effects, effect(RGrid,_))
 ### Suma de a 4 bloques adyacentes
 
 ![sum4_1](/docs/images/suma4_1.png)
