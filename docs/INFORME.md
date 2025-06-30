@@ -41,6 +41,7 @@ La muestra de carteles con avisos se maneja íntegramente desde el front-end (cl
   - Calcula combinaciones (merges), aplica gravedad invertida, limpia bloques fuera de rango y devuelve una lista de efectos paso a paso.
   - Utiliza siempre la grilla proporcionada como argumento, ya que Prolog no mantiene estado.
   - Emplea los predicados `insertInColumn/5`, `cleanBlockRange/2`, y `processEffects/4` para procesar todos los efectos.
+  - Con `cleanBlockRange/2` limpia bloques fuera de rango, del tiro anterior, eliminando de a un número por tiro
 
 ---
 
